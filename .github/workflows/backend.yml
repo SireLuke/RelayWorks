@@ -26,6 +26,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - name: Record toolchain
+        run: |
+          node --version
+          npm --version
+      - name: Resolve dependencies
+        run: npm install --package-lock=true
+      - name: Capture dependency resolution
+        run: |
+          test -s package-lock.json
+          npm ls --all --json > dependency-tree.json
+          sha256sum package-lock.json > package-lock.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relayworks-backend-dependency-resolution
+          path: |
+            backend/package-lock.json
+            backend/package-lock.sha256
+            backend/dependency-tree.json
+          if-no-files-found: error
+          retention-days: 14
       - run: npx prisma validate
       - run: npm test
