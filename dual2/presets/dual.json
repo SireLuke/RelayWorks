@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "DUAL / E8 antipodal research",
+  "panes": [
+    {
+      "id": "hub",
+      "label": "DUAL hub",
+      "color": "#79B62B",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/blob/main/experiments/dual/README.md"
+    },
+    {
+      "id": "census",
+      "label": "Certified census",
+      "color": "#68A022",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/blob/main/experiments/dual_009/CERTIFICATION.md"
+    },
+    {
+      "id": "counts",
+      "label": "Structural counts",
+      "color": "#8AC63B",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/pull/241"
+    },
+    {
+      "id": "board",
+      "label": "Research boards",
+      "color": "#57851D",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/blob/main/research/omniquasi/BOARDS.md"
+    }
+  ]
+}

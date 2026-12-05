@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "PQC / experimental research",
+  "panes": [
+    {
+      "id": "intake",
+      "label": "PQC-001–007 intake",
+      "color": "#79B62B",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/issues/260"
+    },
+    {
+      "id": "control",
+      "label": "Leech COV control",
+      "color": "#68A022",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/blob/main/experiments/leech24_cov_001/P19_CLOSURE.md"
+    },
+    {
+      "id": "dual",
+      "label": "DUAL cross-reference",
+      "color": "#8AC63B",
+      "url": "https://github.com/SireLuke/PANoRAMic.os/blob/main/experiments/dual/README.md"
+    },
+    {
+      "id": "baseline",
+      "label": "NIST ML-KEM baseline",
+      "color": "#57851D",
+      "url": "https://csrc.nist.gov/pubs/fips/203/final"
+    }
+  ]
+}
