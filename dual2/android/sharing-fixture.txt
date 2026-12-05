@@ -1,0 +1,3 @@
+INSTRUMENTATION_RESULT: summary=PASS selection copy and three system export pickers
+INSTRUMENTATION_CODE: -1
+PASS exported TXT, Markdown and JSON contain the approved text on disk.

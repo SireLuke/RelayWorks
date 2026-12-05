@@ -1,0 +1,52 @@
+{
+  "result": "PASS",
+  "device": "dedicated Android emulator",
+  "android": "15",
+  "webview": "Current WebView package (name, version): (com.google.android.webview, 124.0.6367.219)",
+  "phases": [
+    "INSTRUMENTATION_RESULT: summary=PASS write | four isolated same-origin seats, retained JS, batched read, permission reset, stale token rejected",
+    "INSTRUMENTATION_RESULT: summary=PASS restart | four isolated same-origin seats, retained JS, batched read, permission reset, stale token rejected"
+  ],
+  "external_agent": {
+    "tools": [
+      "council_state",
+      "read_council",
+      "select_seat",
+      "council_layout",
+      "open_page",
+      "connect_relay",
+      "send_message",
+      "council_broadcast",
+      "relay_message",
+      "collect_response",
+      "council_status"
+    ],
+    "batched_seats": [
+      "ChatGPT",
+      "Claude",
+      "Meta AI",
+      "GitHub"
+    ]
+  },
+  "credential_storage": "Windows current-user DPAPI round trip and no plaintext token in pairing file",
+  "package_version": "0.3",
+  "same_signer_as_v02": true,
+  "certification": "Maintainer approval pending",
+  "apk_sha256": "60fdb99f993e264082c0f6b311967bf4c9a28f9e2d9c3ab9a95d436bcc4f5aea",
+  "live_round_trip": [
+    "NOT TESTED",
+    "NOT TESTED",
+    "NOT TESTED",
+    "NOT TESTED",
+    "NOT TESTED",
+    "NOT TESTED"
+  ],
+  "fixture_round_trip": [
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS",
+    "PASS"
+  ]
+}

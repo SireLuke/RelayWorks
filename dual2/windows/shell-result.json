@@ -1,0 +1,8 @@
+{
+  "result": "PASS",
+  "verified": [
+    "all layouts and active headers; 40px rails and 5px blade gaps",
+    "radial axes, four overlapping center hinges, individual fold/unroll and whole-wheel fold/unroll",
+    "address navigation and selected blade URL, custom named palette"
+  ]
+}

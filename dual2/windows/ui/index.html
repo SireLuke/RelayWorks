@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dual² · Blade Edition</title><link rel="stylesheet" href="deck.css"><script src="deck.js" defer></script><script src="checks.js" defer></script></head>
+<body>
+<header><div class="wordmark">DUAL<sup>2</sup></div><div class="edition">BLADE<br>EDITION</div>
+<nav aria-label="Layout"><button data-mode="Quad">Quad</button><button data-mode="Blades">Blades</button><button data-mode="Council">Council</button></nav>
+<div class="tools"><button id="palette">Palette</button><select id="browser" aria-label="Open in external browser"><option value="">Browser ↗</option><option value="default">Default browser</option><option value="edge">Microsoft Edge</option><option value="chrome">Google Chrome</option></select><button id="agent">Enable bridge</button></div></header>
+<form id="nav"><button type="button" id="back" aria-label="Back">←</button><button type="button" id="forward" aria-label="Forward">→</button><button type="button" id="reload" aria-label="Reload">↻</button><input id="address" aria-label="Active blade address" autocomplete="off" spellcheck="false"><button>Go</button></form>
+<svg id="wheel" aria-label="Council petals"></svg><div id="hinges"></div><main id="deck" aria-label="Blades"></main><button id="hub" hidden title="Fold council" aria-label="Fold council"><span>COUNCIL</span><b>−</b></button>
+<footer><span id="foot"></span><span id="note" role="status"></span></footer>
+<dialog id="editor"><form id="settings"><h1>Blade palette</h1><label>Saved palette<select id="presets"></select></label><div id="colors"></div><label>Save palette as<input id="palname" maxlength="48" placeholder="Palette name (optional)"></label><div class="actions"><button type="button" id="cancel">Cancel</button><button>Apply</button></div></form></dialog>
+</body></html>
