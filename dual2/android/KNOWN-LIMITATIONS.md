@@ -1,0 +1,13 @@
+# Known limitations and sharing investigation
+
+**Live services.** The developer emulator uses isolated fixture pages. Live ChatGPT and Meta AI accounts, their current composer DOMs, their actual Send behavior, account restrictions and response provenance remain outside this test. A provider changing markup may require manual paste and submission. The GitHub seat may have no chat composer on ordinary repository pages.
+
+**Sharing investigation.** The v0.2 chrome client handled file inputs. The app had no independent conversation ACTION_SEND/export flow. WebView multiple-window support was not enabled and there was no popup handler or web-to-native navigator.share bridge. The secure emulator page reported navigator.share unavailable and navigator.clipboard available. API presence alone does not grant clipboard access. Navigation callbacks validate HTTPS and observe history; they do not create or publish shared links. The physical ChatGPT sharing failure is user-reported; its precise provider-side cause was not reproduced. Meta AI sharing remains user-reported working on mobile.
+
+Dual² Share uses Android’s chooser directly. “Share current page URL” removes query and fragment and previews the resulting address. An ordinary conversation URL may be private or less useful after sanitization. Dual² does not fabricate a public link. A provider-created ChatGPT conversation link generally uses https://chatgpt.com/share/ and has provider-defined access rules. See [OpenAI sharing guidance](https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt) and [Android WebSettings popup behavior](https://developer.android.com/reference/android/webkit/WebSettings#setSupportMultipleWindows(boolean)).
+
+**Text and status.** Capture prefers selected text, then the last visible assistant-marked element, then visible main/body text. Transcript export covers up to 6,000 rendered characters; virtualized, unloaded or longer history is not a complete archival transcript. Review the excerpt and attribution before relaying. A click receipt is not a network delivery confirmation. Clipboard sharing and external exports apply OS/provider retention rules.
+
+**Small screens.** A portrait Quad uses four stacked panes. Some third-party sites have their own minimum widths, sticky overlays or nonresponsive controls. Select Focus for a full phone-sized composer. Provider pages and layouts have not been exhaustively tested across physical screen sizes.
+
+**Approval.** Maintainer approval and a physical, explicitly authorized live ChatGPT–Meta AI round trip are outstanding. No autonomous cross-provider communication claim is made.

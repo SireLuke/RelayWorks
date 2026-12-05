@@ -1,0 +1,2 @@
+INSTRUMENTATION_RESULT: summary=PASS local fixture | 1 send, 2 capture, 3 authorize, 4 receive, 5 collect, 6 authorized return | attribution, duplicate, rate, page binding, stop, token filtering, handshake | "{\"webShare\":false,\"clipboard\":true,\"secure\":true}"
+INSTRUMENTATION_CODE: -1

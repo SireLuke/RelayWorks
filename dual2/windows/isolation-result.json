@@ -1,0 +1,51 @@
+{
+  "utc": "2026-12-05T01:50:20.276421+00:00",
+  "origin": "http://127.0.0.1:58258",
+  "runs": [
+    {
+      "phase": "write",
+      "pid": 28484,
+      "cookies": [
+        "match",
+        "match",
+        "match",
+        "match"
+      ],
+      "profiles": "shared"
+    },
+    {
+      "phase": "restart",
+      "pid": 1788,
+      "cookies": [
+        "match",
+        "match",
+        "match",
+        "match"
+      ],
+      "profiles": "shared"
+    },
+    {
+      "phase": "write",
+      "pid": 25100,
+      "cookies": [
+        "match",
+        "absent",
+        "absent",
+        "absent"
+      ],
+      "profiles": "isolated"
+    },
+    {
+      "phase": "restart",
+      "pid": 25036,
+      "cookies": [
+        "match",
+        "absent",
+        "absent",
+        "absent"
+      ],
+      "profiles": "isolated"
+    }
+  ],
+  "result": "PASS"
+}

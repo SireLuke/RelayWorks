@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "transport": "one TCP connection across disconnect and re-enable",
+  "verified": [
+    "token required for reads and actions",
+    "all five API calls",
+    "native connected indicator",
+    "next action rejected after Disconnect",
+    "same blade after rejected action",
+    "old token rejected after re-enable",
+    "append-only action records omit tokens and URLs"
+  ],
+  "pid": 27240
+}
