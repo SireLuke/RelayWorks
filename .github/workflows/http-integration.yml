@@ -1,0 +1,59 @@
+name: RelayWorks HTTP integration
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/http-integration.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: relayworks_http_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/relayworks_http_test?schema=public
+      JWT_SECRET: ci-only-http-test-secret-at-least-32-characters
+      NODE_ENV: test
+      FRONTEND_ORIGIN: http://localhost:5173
+      PORT: 43129
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock=true
+      - run: npm test
+      - run: npx prisma migrate deploy
+      - name: HTTP contract against disposable database
+        run: |
+          node dist/server.js > http-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          node --test integration/http.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relayworks-http-evidence
+          path: |
+            backend/http-server.log
+            backend/package-lock.json
+          if-no-files-found: warn
