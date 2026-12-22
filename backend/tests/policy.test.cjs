@@ -7,6 +7,19 @@ test("PAR fee is 0.02 percent",()=>{assert.equal(par.calculateTransactionFee(100
 test("marketplace cap is verified net cost plus 15 percent",()=>assert.ok(Math.abs(par.maximumMarketplacePrice(100)-115)<1e-12));
 test("availability smoothing and domain checks work",()=>{assert.ok(Math.abs(par.smoothResourceAvailability(0.8,0.4,0.5)-0.6)<1e-12);assert.throws(()=>par.calculateTargetFloat(100,1.1),RangeError)});
 
+test("PAR demurrage defaults preserve five years plus one year of grace",()=>{
+ assert.equal(par.PAR_POLICY.demurrageProtectionYears,5);
+ assert.equal(par.PAR_POLICY.demurrageNoticeGraceYears,1);
+ assert.equal(par.PAR_POLICY.demurrageEarliestEligibilityYear,6);
+ assert.equal(par.PAR_POLICY.demurrageEarliestEligibilityYear,par.PAR_POLICY.demurrageProtectionYears+par.PAR_POLICY.demurrageNoticeGraceYears);
+ assert.equal(par.PAR_POLICY.demurrageExemptionYears,6);
+});
+test("PAR demurrage policy remains advisory and qualifying activity maintains protection",()=>{
+ assert.equal(par.PAR_POLICY.demurrageQualifyingActivityMaintainsProtection,true);
+ assert.equal(par.PAR_POLICY.demurrageAutomaticChargeEnabled,false);
+ assert.equal(par.PAR_ISSUANCE_POLICY.enabled,false);
+});
+
 const rams=require("../dist/policy/rams.js");
 test("RAMS rejects missing, out-of-range, future and malformed observations",()=>{
  assert.equal(rams.validateRamsAvailability(null).valid,false);
