@@ -1,4 +1,21 @@
-export const PAR_POLICY=Object.freeze({populationMultiplier:1.35,transactionFeeRate:0.0002,marketplaceMarkupCeiling:0.15,demurrageExemptionYears:8});
+// Aligned with PANoRAMic.os 5+1 small/medium-account protection policy.
+// These are advisory policy defaults only; no eligibility or debit engine is wired here.
+export const PAR_DEMURRAGE_PROTECTION_YEARS = 5;
+export const PAR_DEMURRAGE_NOTICE_GRACE_YEARS = 1;
+export const PAR_DEMURRAGE_EFFECTIVE_YEAR =
+ PAR_DEMURRAGE_PROTECTION_YEARS + PAR_DEMURRAGE_NOTICE_GRACE_YEARS;
+export const PAR_POLICY=Object.freeze({
+ populationMultiplier:1.35,
+ transactionFeeRate:0.0002,
+ marketplaceMarkupCeiling:0.15,
+ demurrageProtectionYears:PAR_DEMURRAGE_PROTECTION_YEARS,
+ demurrageNoticeGraceYears:PAR_DEMURRAGE_NOTICE_GRACE_YEARS,
+ demurrageEarliestEligibilityYear:PAR_DEMURRAGE_EFFECTIVE_YEAR,
+ // Legacy API alias: earliest eligibility, not automatic expiry of protection.
+ demurrageExemptionYears:PAR_DEMURRAGE_EFFECTIVE_YEAR,
+ demurrageQualifyingActivityMaintainsProtection:true,
+ demurrageAutomaticChargeEnabled:false
+});
 export function calculateTargetFloat(population:number,resourceAvailability:number):number {
  if(!Number.isFinite(population)||population<0) throw new RangeError("population must be finite and non-negative");
  if(!Number.isFinite(resourceAvailability)||resourceAvailability<0||resourceAvailability>1) throw new RangeError("resourceAvailability must be in [0,1]");

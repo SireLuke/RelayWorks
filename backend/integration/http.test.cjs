@@ -30,6 +30,14 @@ test("HTTP contract: browser origin, login, task creation and tenant isolation",
     await delay(500);
   }
   assert.ok(ready, "API and database did not become ready");
+  const policy = (await request("/policy", 200)).data;
+  assert.equal(policy.par.demurrageProtectionYears, 5);
+  assert.equal(policy.par.demurrageNoticeGraceYears, 1);
+  assert.equal(policy.par.demurrageEarliestEligibilityYear, 6);
+  assert.equal(policy.par.demurrageExemptionYears, 6);
+  assert.equal(policy.par.demurrageQualifyingActivityMaintainsProtection, true);
+  assert.equal(policy.par.demurrageAutomaticChargeEnabled, false);
+  assert.equal(policy.parIssuance.enabled, false);
   const origin = "http://localhost:5173";
   const health = await request("/health", 200, {origin});
   assert.equal(health.data.database, "connected");
