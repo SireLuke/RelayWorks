@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod shell;
+mod contextlens;
 use shell::{slots,Workspace};
 use serde_json::{json, Value};
 use std::{env, fs::{self, File, OpenOptions}, io::{Read, Write}, path::{Path, PathBuf}, sync::{mpsc, Mutex}, thread, time::{SystemTime, UNIX_EPOCH}};
@@ -18,8 +19,15 @@ const HOMES: [&str;4] = ["https://chatgpt.com","https://claude.ai","https://www.
 struct Deck {
     root: PathBuf, endpoint: String, token: Option<String>, used: bool, active: usize, layout: String,
     _lock: File, ws:Workspace,saved:Option<Workspace>,editing:bool,ui_test:bool,viewport:Option<(i32,i32)>,reveal:[Option<std::time::Instant>;4],
+    pilot: Option<contextlens::Pilot>,
 }
 impl Deck {
+    fn set_active(&mut self, blade: usize) {
+        if self.active != blade {
+            self.active = blade;
+            if let Some(pilot) = self.pilot.as_mut() { pilot.invalidate(); }
+        }
+    }
     fn audit(&self, event:&str, blade:Option<usize>, status:u16) -> std::io::Result<()> {
         let row=json!({"unix_ms":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64,"event":event,"blade":blade,"status":status});
         let mut log=OpenOptions::new().create(true).append(true).open(self.root.join("actions.jsonl"))?;
@@ -55,7 +63,8 @@ impl Deck {
         for (i,slot) in slots(cw,ch,&self.layout,self.active).iter().enumerate() {
             let v=app.get_webview(&format!("blade{}",i+1)).unwrap();
             if let Some(r)=slot {
-                if !r.folded && !self.editing && !(self.layout=="Council" && (self.ws.folded[i] || self.reveal[i].is_some())){
+                if !r.folded && !self.editing && !self.pilot.as_ref().is_some_and(|p| p.is_open(self.active))
+                    && !(self.layout=="Council" && (self.ws.folded[i] || self.reveal[i].is_some())){
                     v.set_position(LogicalPosition::new((r.x+2) as f64*sx,(r.y+30) as f64*sy))?;
                     v.set_size(LogicalSize::new((r.w-4) as f64*sx,(r.h-32).max(1) as f64*sy))?;v.show()?;continue;
                 }
@@ -92,7 +101,7 @@ impl Deck {
                 if let Some(n)=index {
                     let view=app.get_webview(&format!("blade{n}")).unwrap();
                     if let Some(url)=dest{view.navigate(url).map_err(|_|(500,"navigation failed"))?;}
-                    if action!="navigate"{self.active=n-1;self.ws.folded[n-1]=false;self.reveal[n-1]=None;}
+                    if action!="navigate"{self.set_active(n-1);self.ws.folded[n-1]=false;self.reveal[n-1]=None;}
                 }
                 if let Some(l)=layout{self.layout=if l=="Focus"{"Council"}else{l}.into();}
                 self.arrange(app).map_err(|_|(500,"layout update failed"))?;
@@ -134,13 +143,15 @@ fn main(){
     let args:Vec<_>=env::args().collect();
     let isolation=args.len()==6 && args[1]=="--isolation";
     let ui_test=args.len()==4 && args[1]=="--ui-test";
-    let fixture=isolation||ui_test||(args.len()==4 && args[1]=="--fixture");
-    assert!(fixture||args.len()==1,"usage: dual2-bridge [--fixture ROOT PORT]");
+    let context_test=args.len()==4 && args[1]=="--contextlens-test";
+    let context_pilot=context_test || (args.len()==4 && args[1]=="--contextlens-pilot");
+    let fixture=isolation||ui_test||context_pilot||(args.len()==4 && args[1]=="--fixture");
+    assert!(fixture||args.len()==1,"usage: dual2-blade [--fixture ROOT PORT | --contextlens-pilot ROOT PORT]");
     let root=if fixture{PathBuf::from(&args[2])}else{Path::new(&env::var_os("LOCALAPPDATA").unwrap()).join("Dual2BladeBridge")};
     let diagnostic=root.clone();
     std::panic::set_hook(Box::new(move |info|{if let Ok(mut f)=OpenOptions::new().create(true).append(true).open(diagnostic.join("startup-error.txt")){let _=writeln!(f,"{info}");}}));
     let port=if fixture{args[3].parse::<u16>().unwrap()}else{0};
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![shell::deck_ui]).setup(move|app|{
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![shell::deck_ui, contextlens::explain_selection]).setup(move|app|{
         fs::create_dir_all(&root)?;
         let lock=OpenOptions::new().create(true).write(true).truncate(false).open(root.join("instance.lock"))?;
         lock.try_lock()?;
@@ -161,12 +172,26 @@ fn main(){
         let chrome=WebviewBuilder::new("shell",WebviewUrl::App("index.html".into())).data_directory(root.join("shell"))
             .on_navigation(|u|u.host_str()==Some("tauri.localhost") && u.path()=="/index.html" || u.host_str()==Some("tauri.localhost") && u.path()=="/");
         win.add_child(chrome,LogicalPosition::new(0,0),LogicalSize::new(1100,720))?;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let documents: contextlens::Documents = std::sync::Arc::new(std::array::from_fn(|_| AtomicU64::new(0)));
         for i in 0..4{
             let url=if fixture{format!("http://127.0.0.1:{port}/blade/{}",i+1)}else{ws.blades[i].url.clone()};
             let profile=if isolation && args[5]=="shared"{"shared-control".into()}else{format!("profile-{}",i+1)};
+            let navigating=documents.clone();
+            let loaded=documents.clone();
             let v=WebviewBuilder::new(format!("blade{}",i+1),WebviewUrl::External(url.parse()?))
                 .data_directory(root.join(profile)).focused(false)
-                .on_navigation(|u|matches!(u.scheme(),"http"|"https"|"about") && u.host_str()!=Some("tauri.localhost"));
+                .on_navigation(move |u|{
+                    if context_pilot {
+                        let _=navigating[i].try_update(Ordering::SeqCst,Ordering::SeqCst,|n|Some(n.wrapping_add(2)|1));
+                    }
+                    matches!(u.scheme(),"http"|"https"|"about") && u.host_str()!=Some("tauri.localhost")
+                })
+                .on_page_load(move |_, payload|{
+                    if context_pilot && payload.event()==tauri::webview::PageLoadEvent::Finished {
+                        let _=loaded[i].try_update(Ordering::SeqCst,Ordering::SeqCst,|n|Some(if n==0 {2} else {n.wrapping_add(n&1)}));
+                    }
+                });
             let child=win.add_child(v,LogicalPosition::new(0,108),LogicalSize::new(400,200))?;
             let handle=app.handle().clone();
             child.with_webview(move |platform|{
@@ -175,7 +200,7 @@ fn main(){
                     if unsafe { GetKeyState(1) }>=0 {return Ok(());}
                     if let Some(state)=handle.try_state::<Mutex<Deck>>(){
                         if let Ok(mut d)=state.try_lock(){
-                            if d.active!=i && !d.editing{d.active=i;d.title(&handle);}
+                            if d.active!=i && !d.editing{d.set_active(i);d.title(&handle);}
                         }
                     }
                     Ok(())
@@ -184,7 +209,8 @@ fn main(){
                 unsafe{let _=platform.controller().add_GotFocus(&handler,&mut cookie);}
             })?;
         }
-        let deck=Deck{root,endpoint:format!("http://{host}/v1"),token:None,used:false,active:ws.active,layout:ws.mode.clone(),_lock:lock,ws,saved:None,editing:false,ui_test,viewport:None,reveal:[None;4]};
+        let pilot=context_pilot.then(||contextlens::Pilot::new(port,documents,context_test));
+        let deck=Deck{root,endpoint:format!("http://{host}/v1"),token:None,used:false,active:ws.active,layout:ws.mode.clone(),_lock:lock,ws,saved:None,editing:false,ui_test,viewport:None,reveal:[None;4],pilot};
         deck.arrange(app.handle())?;app.manage(Mutex::new(deck));
         if isolation{let stop=PathBuf::from(&args[4]);let handle=app.handle().clone();thread::spawn(move||{while !stop.exists(){thread::sleep(std::time::Duration::from_millis(100));}handle.exit(0);});}
         let app_handle=app.handle().clone();
@@ -206,7 +232,7 @@ fn main(){
             "address"=>{let v=app.get_webview("shell").unwrap();let _=v.set_focus();let _=v.eval("window.focusAddress()");return;}
             "enable"|"disconnect"=>{if deck.toggle(app,event.id().as_ref()=="enable").is_err(){let _=app.get_window("deck").unwrap().set_title("Dual² · Bridge settings error");}return;}
             "q"=>deck.layout="Quad".into(),"b"=>deck.layout="Blades".into(),"c"=>deck.layout="Council".into(),
-            s=>if let Ok(n)=s.parse::<usize>(){if (1..=4).contains(&n){deck.active=n-1;deck.ws.folded[n-1]=false;}}
+            s=>if let Ok(n)=s.parse::<usize>(){if (1..=4).contains(&n){deck.set_active(n-1);deck.ws.folded[n-1]=false;}}
         }
         let _=deck.arrange(app);
     }).build(tauri::generate_context!()).expect("bridge startup failed").run(|app,event|{

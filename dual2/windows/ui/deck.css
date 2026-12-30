@@ -2,3 +2,14 @@
 #spokes{pointer-events:none}#spokes i{position:absolute;display:block;background:var(--seat);opacity:.46;box-shadow:0 0 0 1px #070c08;border-radius:1px}#spokes i.selected{opacity:1;box-shadow:0 0 8px color-mix(in srgb,var(--seat) 55%,transparent)}#hub{border-color:var(--seat);box-shadow:0 0 0 3px #202b21,0 0 0 4px #647459,0 0 20px #6e874a45}body:has(#hub:not([hidden])){background:repeating-radial-gradient(ellipse at 50% calc(50% + 41px),transparent 0 61px,#8396750c 62px 63px,transparent 64px 85px),radial-gradient(ellipse at 50% 57%,#2c372c,#131915 68%,#0e1410)}
 #wheel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#wheel path{pointer-events:visiblePainted;cursor:pointer;stroke-width:1;vector-effect:non-scaling-stroke}#wheel path:hover{filter:brightness(1.45)}.hinge{position:absolute;z-index:2;transform:translate(-50%,-50%);width:28px;height:28px;padding:0;border-radius:50%;font-weight:700;line-height:1;color:#effadf;background:radial-gradient(circle at 35% 24%,#879476,#3c4b35 46%,#1c251b 75%);border:2px solid var(--seat);box-shadow:0 1px 4px #080b08;transition:left .3s ease,top .3s ease}.hinge:focus-visible{outline-offset:1px}#hub{z-index:3;width:58px;height:58px}#hub span{font-size:7px}#hub b{font-size:18px}.pane.petal{border-radius:10px 3px 10px 3px;background:repeating-linear-gradient(100deg,#202a20 0 10px,#263325 11px 12px)}.pane.petal .tab{padding-left:17px}.tab,.hinge,#hub{touch-action:manipulation}button[hidden],.pane[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.hinge{transition:none}}
+
+#contextlens{width:min(39rem,calc(100% - 2rem));min-width:0;max-height:calc(100% - 2rem);overflow:auto;
+  background:rgb(34 42 34 / var(--contextlens-alpha,.88));backdrop-filter:blur(4px)}
+#contextlens-selection,#contextlens-results{overflow-wrap:anywhere}
+#contextlens-results article{margin:12px 0;padding:10px 12px;border:1px solid #586951;border-radius:4px;background:#1a221b}
+#contextlens-results h2{font-size:15px;margin:0 0 6px}
+#contextlens-results p{margin:6px 0;white-space:pre-wrap}
+#contextlens-results .provenance{color:#c0cabb;font-size:12px}
+#contextlens .contextlens-opacity{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;align-items:center;gap:8px}
+#contextlens .contextlens-opacity span{white-space:nowrap}
+#contextlens-alpha{min-width:0;width:100%;padding:0;accent-color:var(--acid)}

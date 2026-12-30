@@ -1,0 +1,13 @@
+{
+  "schema": "contextlens.lean/v1",
+  "leanVersion": "4.35.0",
+  "mathlibCommit": "56a005855ea17e0b0958f73ec801ae140b0a1679",
+  "declarations": [
+    {
+      "name": "Nat.add_comm",
+      "module": "Mathlib.Data.Nat.Basic",
+      "statement": "Nat.add_comm (n m : ℕ) : n + m = m + n",
+      "axioms": []
+    }
+  ]
+}
