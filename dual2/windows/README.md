@@ -25,3 +25,14 @@ The shell check exercises the actual toolbar, address bar, palette editor, rail 
 Use a Windows x64 machine with Rust stable (tested with 1.100.1), Visual Studio C++ Build Tools, Windows SDK, WebView2 Runtime and Python. Run .\build.ps1 from the source folder. Cargo uses the included lockfile and writes target\debug\dual2-blade.exe by default. The source ZIP contains the code, and the Windows ZIP contains the executable and double-click test launcher.
 
 Application source is MIT licensed. The package contains dependency notices. macOS and Firefox editions are outside this Windows build.
+
+## ContextLens selection pilot
+
+Run `python -B test_contextlens.py PATH_TO_EXE` to exercise the owned loopback fixture pages in WebView2. To use the pilot manually with your own fixture server, launch `dual2-blade.exe --contextlens-pilot DISPOSABLE_PROFILE PORT`. Serve one page per blade at `http://127.0.0.1:PORT/blade/1` through `/blade/4` and include `<meta name="contextlens-fixture" content="dual2-owned-v1">` in each page. Mark a plain-text block with `data-contextlens-context` to supply surrounding text. Select ordinary page text and click **Explain selection**. The action reads once, affects only the active test blade, and leaves navigation to the user. The normal application launch keeps the pilot disabled.
+
+The pilot uses the preserved ContextLens v0.2.1 catalog and resolver in `ui/contextlens-core.js`. The modal also reads two optional bounded evidence indexes from the disposable profile. Use trusted local exports. The pilot treats them as source records.
+
+- **Kiwix.** `contextlens_kiwix.ts` invokes PAN's existing archive find/read adapter against an explicitly configured Kiwix loopback port. Run it with Deno read permission for the local PAN library and network permission for that single local port. Its arguments are the PAN archive `index.ts` file URL, Kiwix loopback URL, book, archive revision and exact query. Save UTF-8 stdout as `contextlens-kiwix.json`. The shell's offline lookup returns cached results for the indexed query. The excerpt carries the article ID, archive revision and truncation flag.
+- **Lean.** Copy the checked `contextlens-lean.sample.json` from this directory into the disposable profile as `contextlens-lean.json`. Its exact declaration name is `Nat.add_comm`. The pilot displays the recorded statement, Lean version, Mathlib commit, import module and reported axiom dependencies. It never invokes Lean.
+
+Pass `--kiwix PATH_TO_INDEX --lean PATH_TO_INDEX` to the test runner to exercise both available providers. Omitting both flags exercises unavailable-provider fallback. The shell can use its embedded catalog with the indexes absent or the Kiwix server stopped.

@@ -43,3 +43,85 @@ async function runChecks(){
     await rpc("test-result",{result:"PASS",verified});
   }catch(e){await rpc("test-result",{result:"FAIL",error:String(e),mode:model.workspace.Mode,active:model.workspace.Active,urls:model.workspace.Blades.map(b=>b.Url),bar:$("#address").value});}
 }
+
+async function runContextLensChecks() {
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const verified = [];
+  function check(condition, message) {
+    if (!condition) throw Error(message);
+  }
+  async function waitFor(condition, message) {
+    for (let i = 0; i < 60; i++) {
+      if (condition()) return;
+      await pause(60);
+    }
+    throw Error(message);
+  }
+  async function rejected(fragment) {
+    let error;
+    try { await window.__TAURI_INTERNALS__.invoke("explain_selection"); }
+    catch (failure) { error = String(failure); }
+    check(error?.includes(fragment), "Expected refusal: " + fragment + "; got " + error);
+    check(!contextDialog.open && !contextResults.textContent, "Refusal left content displayed");
+  }
+  try {
+    await pause(650);
+    const initialUrls = model.workspace.Blades.map(blade => blade.Url);
+    check(!explainButton.hidden && !contextDialog.open, "Pilot is opt-in");
+    explainButton.click();
+    await waitFor(() => contextDialog.open, "Explain button did not open: " + $("#note").textContent);
+    check($("#contextlens-selection").textContent.endsWith("Leech lattice"), "Only first fixture selection");
+    check(contextResults.textContent.includes("contextlens:0.2.1:leech"), "Offline curated evidence ID");
+    check(initialUrls.every((url, i) => url === model.workspace.Blades[i].Url), "Explain navigated a blade");
+    const label = contextDialog.querySelector(".contextlens-opacity span");
+    const box = label.getBoundingClientRect();
+    const style = getComputedStyle(label);
+    check(style.whiteSpace === "nowrap" && box.height < 1.5 * parseFloat(style.fontSize), "Opacity label wrapped");
+    check(opacitySlider.value === "88", "Default opacity changed");
+    const archiveAvailable = contextResults.textContent.includes("kiwix:");
+    if (archiveAvailable) check(contextResults.textContent.includes("Archive reference"), "Archive classification");
+    else check(contextResults.textContent.includes("Offline archive index unavailable"), "Kiwix unavailable fallback");
+    verified.push("explicit owned-page capture, no navigation, offline catalog and one-line 88% opacity label");
+
+    await action("select", 1);
+    await waitFor(() => !contextDialog.open && !contextResults.textContent && model.workspace.Active === 1, "Old blade result leaked");
+    await waitFor(() => explainButton.disabled === false, "Explain action stuck");
+    await pause(300);
+    explainButton.click();
+    await waitFor(() => contextDialog.open, "Second blade did not explain");
+    check($("#contextlens-selection").textContent.endsWith("Nat.add_comm"), "Second blade selection missing");
+    check(!contextResults.textContent.includes("kiwix:"), "Prior blade archive result leaked");
+    const leanAvailable = contextResults.textContent.includes("Checked declaration receipt");
+    if (leanAvailable) {
+      check(contextResults.textContent.includes("n + m = m + n") && contextResults.textContent.includes("56a005855ea"), "Lean statement or version lost");
+    } else check(contextResults.textContent.includes("Declaration index unavailable"), "Lean unavailable fallback");
+    verified.push("active blade switch clears prior evidence; declaration provenance or unavailable fallback");
+    contextDialog.close();
+    await waitFor(() => !model.contextLensOpen && !contextResults.textContent, "Panel close did not clear state");
+
+    await action("select", 2);
+    await rejected("Select ordinary page text");
+    await action("select", 3);
+    await rejected("Select ordinary page text");
+    await action("select", 2);
+    await action("reload");
+    await pause(700);
+    await rejected("Select ordinary page text");
+    await action("go", { blade: 2, url: new URL("/outside", initialUrls[2]).href });
+    await pause(400);
+    await rejected("limited to the owned test page");
+    verified.push("editable, password, empty and non-owned document refused");
+    await action("select", 0);
+    const pending = window.__TAURI_INTERNALS__.invoke("explain_selection")
+      .then(() => "unexpected success", error => String(error));
+    await pause(100);
+    await action("select", 1);
+    const stale = await pending;
+    check(stale.includes("blade or document changed"), "Stale result was not rejected: " + stale);
+    check(!contextDialog.open && !contextResults.textContent, "Stale result rendered");
+    verified.push("in-flight selection rejected after a blade switch");
+    await rpc("test-result", { result: "PASS", verified, archiveAvailable, leanAvailable });
+  } catch (error) {
+    await rpc("test-result", { result: "FAIL", verified, error: String(error), active: model.workspace.Active });
+  }
+}

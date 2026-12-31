@@ -86,6 +86,9 @@ pub fn deck_ui(webview:tauri::Webview,app:AppHandle,op:String,arg:Value)->Result
     let value=arg.as_str().unwrap_or("");
     match op.as_str(){
         "state"=>{
+            if d.pilot.as_mut().is_some_and(|pilot|pilot.expire(idx)){
+                d.arrange(&app).map_err(|e|e.to_string())?;
+            }
             if d.reveal.iter().flatten().any(|t|std::time::Instant::now()>=*t){
                 for deadline in &mut d.reveal{if deadline.is_some_and(|t|std::time::Instant::now()>=t){*deadline=None;}}
                 d.arrange(&app).map_err(|e|e.to_string())?;
@@ -96,13 +99,13 @@ pub fn deck_ui(webview:tauri::Webview,app:AppHandle,op:String,arg:Value)->Result
                 if d.viewport!=Some(dims){d.viewport=Some(dims);d.arrange(&app).map_err(|e|e.to_string())?;}
             }
         },
-        "select"=>{d.active=arg.as_u64().filter(|i|*i<4).ok_or("Invalid blade")? as usize;let selected=d.active;d.ws.folded[selected]=false;},
+        "select"=>{let selected=arg.as_u64().filter(|i|*i<4).ok_or("Invalid blade")? as usize;d.set_active(selected);d.ws.folded[selected]=false;},
         "mode"=>{if !matches!(value,"Quad"|"Blades"|"Council"){return Err("Invalid layout".into());}d.layout=value.into();},
         "go"=>{
             let target=arg["blade"].as_u64().filter(|i|*i<4).ok_or("Invalid address target")? as usize;
             let dest=address(arg["url"].as_str().unwrap_or(""))?;
             app.get_webview(&format!("blade{}",target+1)).ok_or("Missing blade")?.navigate(dest).map_err(|e|e.to_string())?;
-            d.active=target;
+            d.set_active(target);
         },
         "back"|"forward"=>view.eval(if op=="back"{"history.back()"}else{"history.forward()"}).map_err(|e|e.to_string())?,
         "reload"=>view.reload().map_err(|e|e.to_string())?,
@@ -132,13 +135,18 @@ pub fn deck_ui(webview:tauri::Webview,app:AppHandle,op:String,arg:Value)->Result
             }
         },
         "bridge"=>{d.toggle(&app,arg.as_bool().ok_or("Invalid bridge state")?).map_err(|e|e.to_string())?;},
-        "test-result" if d.ui_test=>{fs::write(d.root.join("ui-result.json"),arg.to_string()).map_err(|e|e.to_string())?;return Ok(Value::Null);}
+        "contextlens-close"=>{if let Some(pilot)=d.pilot.as_mut(){pilot.invalidate();}},
+        "test-result" if d.ui_test || d.pilot.as_ref().is_some_and(|pilot|pilot.test)=>{
+            fs::write(d.root.join("ui-result.json"),arg.to_string()).map_err(|e|e.to_string())?;return Ok(Value::Null);
+        }
         _=>return Err("Unknown control".into())
     }
     if op!="state"{d.arrange(&app).map_err(|e|e.to_string())?;}
     d.sync(&app)?;
     let win=app.get_window("deck").unwrap();let sz=win.inner_size().map_err(|e|e.to_string())?.to_logical::<f64>(win.scale_factor().map_err(|e|e.to_string())?);
     let (cw,ch)=d.viewport.unwrap_or((sz.width.round() as i32,sz.height.round() as i32));
-    Ok(json!({"workspace":d.ws,"slots":slots(cw,ch,&d.layout,d.active),"bridge":d.token.is_some(),"used":d.used,"test":d.ui_test}))
+    Ok(json!({"workspace":d.ws,"slots":slots(cw,ch,&d.layout,d.active),"bridge":d.token.is_some(),"used":d.used,"test":d.ui_test,
+        "contextLens":d.pilot.is_some(),"contextLensOpen":d.pilot.as_ref().is_some_and(|pilot|pilot.is_open(d.active)),
+        "contextLensTest":d.pilot.as_ref().is_some_and(|pilot|pilot.test)}))
 }
 

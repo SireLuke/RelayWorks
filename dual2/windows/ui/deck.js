@@ -28,6 +28,8 @@ function box(el,x,y,w,h){Object.assign(el.style,{left:x+"px",top:y+"px",width:w+
 function render(data){
   const old=model?.workspace,ws=data.workspace,radial=ws.Mode==="Council";
   model=data;
+  $("#explain-selection").hidden=!data.contextLens;
+  if(!data.contextLensOpen && $("#contextlens").open) window.clearContextLens();
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(ws.Mode===b.dataset.mode)));
   if(old?.Active!==ws.Active||document.activeElement!==$("#address"))$("#address").value=ws.Blades[ws.Active].Url;
   $("#agent").textContent=data.bridge?"Disconnect":"Enable bridge";$("#agent").classList.toggle("on",data.bridge);
@@ -101,6 +103,7 @@ async function refresh(){
   if(refreshing)return;refreshing=true;const seq=revision;
   try{const data=await rpc("state",{w:innerWidth,h:innerHeight});if(seq!==revision)return;render(data);
     if(data.test&&!testing&&typeof runChecks==="function"){testing=true;runChecks();}
+    if(data.contextLensTest&&!testing&&typeof runContextLensChecks==="function"){testing=true;runContextLensChecks();}
   }catch(e){if(model)status(String(e));}finally{refreshing=false;}
 }
 setInterval(refresh,220);refresh();
